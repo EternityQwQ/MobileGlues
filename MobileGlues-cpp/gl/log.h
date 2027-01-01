@@ -11,7 +11,9 @@
 
 #define FORCE_SYNC_WITH_LOG_FILE 0
 
+#ifndef GLOBAL_DEBUG
 #define GLOBAL_DEBUG 0
+#endif
 
 #define LOG_CALLED_FUNCS 0
 

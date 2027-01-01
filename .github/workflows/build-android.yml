@@ -1,0 +1,63 @@
+name: Build MobileGlues for Android (arm64-v8a)
+
+on:
+  workflow_dispatch:
+    inputs:
+      debug:
+        description: Build with Debug configuration and verbose logging
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android-arm64-v8a:
+    runs-on: ubuntu-24.04
+    env:
+      NDK_VERSION: 27.3.13750724
+      CMAKE_VERSION: 3.22.1
+      ANDROID_ABI: arm64-v8a
+      ANDROID_PLATFORM: android-21
+      BUILD_TYPE: ${{ inputs.debug && 'Debug' || 'RelWithDebInfo' }}
+      MG_ENABLE_DEBUG_LOGS: ${{ inputs.debug && 'ON' || 'OFF' }}
+      BUILD_DIR: build/android-arm64-v8a
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and CMake
+        run: |
+          sdkmanager "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "$ANDROID_SDK_ROOT/cmake/$CMAKE_VERSION/bin" >> "$GITHUB_PATH"
+
+      - name: Configure CMake
+        run: |
+          cmake -S MobileGlues-cpp -B "$BUILD_DIR" \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI="$ANDROID_ABI" \
+            -DANDROID_PLATFORM="$ANDROID_PLATFORM" \
+            -DANDROID_STL=c++_static \
+            -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+            -DMG_ENABLE_DEBUG_LOGS="$MG_ENABLE_DEBUG_LOGS"
+
+      - name: Build MobileGlues
+        run: cmake --build "$BUILD_DIR" --target mobileglues --parallel
+
+      - name: Upload shared library
+        uses: actions/upload-artifact@v4
+        with:
+          name: MobileGlues-android-${{ env.ANDROID_ABI }}-${{ env.BUILD_TYPE }}
+          path: ${{ env.BUILD_DIR }}/libmobileglues.so
+          if-no-files-found: error

@@ -129,6 +129,11 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     config/stats.cpp
 )
 
+option(MG_ENABLE_DEBUG_LOGS "Enable verbose MobileGlues debug logging" OFF)
+if (MG_ENABLE_DEBUG_LOGS)
+    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE GLOBAL_DEBUG=1)
+endif()
+
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ./includes
     ./3rdparty/xxhash)
